@@ -479,6 +479,32 @@ input[type="checkbox"] {
   background: #eff3ff;
   border-color: #b4bff7;
 }
+.locale-switcher {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  margin-left: 10px;
+  padding: 3px;
+  border: 1px solid #d7ddeb;
+  border-radius: 20px;
+  background: white;
+}
+.locale-switcher button {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #69718a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.locale-switcher button.active {
+  background: #2849d6;
+  color: white;
+}
 @media (max-width: 1290px) {
   nav {
     gap: 14px;

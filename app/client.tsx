@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, X, LogIn } from "lucide-react";
-export async function send(data: FormData, op: string, kind = "", id = 0) {
+import { locales, type Dictionary, type Locale } from "../lib/i18n";
+export async function send(data: FormData, op: string, kind = "", id = 0, connectionError = "Проверьте подключение и повторите отправку") {
   data.set("op", op);
   data.set("kind", kind);
   data.set("id", String(id));
@@ -14,10 +15,33 @@ export async function send(data: FormData, op: string, kind = "", id = 0) {
       })
     ).json();
   } catch {
-    return { error: "Проверьте подключение и повторите отправку" };
+    return { error: connectionError };
   }
 }
-export function Navigation({ reviews }: { reviews: boolean }) {
+export function LocaleSwitcher({ locale }: { locale: Locale }) {
+  function changeLocale(value: Locale) {
+    document.cookie = `apex_locale=${value}; path=/; max-age=31536000; samesite=lax`;
+    window.location.reload();
+  }
+  return (
+    <div className="locale-switcher" aria-label="Language">
+      {locales.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          className={locale === item.value ? "active" : ""}
+          aria-label={item.label}
+          aria-pressed={locale === item.value}
+          onClick={() => changeLocale(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Navigation({ reviews, locale, t }: { reviews: boolean; locale: Locale; t: Dictionary }) {
   const base = "/";
   const [open, set] = useState(false);
   useEffect(() => {
@@ -27,23 +51,24 @@ export function Navigation({ reviews }: { reviews: boolean }) {
   return (
     <>
       <nav className={open ? "open" : ""} onClick={() => set(false)}>
-        <a href={base + "#services"}>Услуги</a>
-        <a href="/portfolio">Портфолио</a>
-        <a href={base + "#about"}>О нас</a>
-        <a href={base + "#process"}>Этапы работы</a>
-        {reviews && <a href={base + "#reviews"}>Отзывы</a>}
-        <a href="/#contact">Контакты</a>
+        <a href={base + "#services"}>{t.services}</a>
+        <a href="/portfolio">{t.portfolio}</a>
+        <a href={base + "#about"}>{t.about}</a>
+        <a href={base + "#process"}>{t.process}</a>
+        {reviews && <a href={base + "#reviews"}>{t.reviews}</a>}
+        <a href="/#contact">{t.contacts}</a>
       </nav>
       <a className="signin" href="/account">
         <LogIn size={18} aria-hidden="true" />
-        Войти
+        {t.signIn}
       </a>
+      <LocaleSwitcher locale={locale} />
       <a className="btn primary" href={base + "#contact"}>
-        Обсудить проект <ArrowUpRight />
+        {t.discussProject} <ArrowUpRight />
       </a>
       <button
         className="toggle"
-        aria-label="Меню"
+        aria-label={t.menu}
         aria-expanded={open}
         onClick={() => set(!open)}
       >
@@ -52,7 +77,7 @@ export function Navigation({ reviews }: { reviews: boolean }) {
     </>
   );
 }
-export function Contact() {
+export function Contact({ t }: { t: Dictionary }) {
   const [msg, set] = useState(""),
     [busy, wait] = useState(false);
   return (
@@ -63,19 +88,19 @@ export function Contact() {
         e.preventDefault();
         const f = e.currentTarget;
         wait(true);
-        const r = await send(new FormData(f), "contact");
+        const r = await send(new FormData(f), "contact", "", 0, t.connectionError);
         wait(false);
         set(
-          r.error || "Спасибо! Заявка принята. Ответим по электронной почте.",
+          r.error || t.requestSuccess,
         );
         if (r.ok) f.reset();
       }}
     >
       {[
-        ["name", "Имя"],
-        ["email", "Email"],
-        ["company", "Компания"],
-        ["budget", "Бюджет и валюта"],
+        ["name", t.name],
+        ["email", t.email],
+        ["company", t.company],
+        ["budget", t.budget],
       ].map(([k, l], i) => (
         <label key={k}>
           {l}
@@ -89,16 +114,16 @@ export function Contact() {
         </label>
       ))}
       <label className="sm:col-span-2">
-        Описание проекта *<textarea required name="body" maxLength={5000} />
+        {t.description} *<textarea required name="body" maxLength={5000} />
       </label>
       <button disabled={busy} className="btn primary">
-        Отправить заявку <ArrowUpRight />
+        {t.sendRequest} <ArrowUpRight />
       </button>
       <p role="status">{msg}</p>
     </form>
   );
 }
-export function Gallery({ items, all }: { items: any[]; all: boolean }) {
+export function Gallery({ items, all, t }: { items: any[]; all: boolean; t: Dictionary }) {
   const [cat, set] = useState("");
   return (
     <>
@@ -111,7 +136,7 @@ export function Gallery({ items, all }: { items: any[]; all: boolean }) {
               data-filter={x}
               onClick={() => set(x)}
             >
-              {x || "Все"}
+              {x || t.all}
             </button>
           ))}
         </div>
@@ -138,7 +163,7 @@ export function Gallery({ items, all }: { items: any[]; all: boolean }) {
                   rel="noopener noreferrer"
                   href={x.url}
                 >
-                  Открыть проект <ArrowUpRight />
+                  {t.openProject} <ArrowUpRight />
                 </a>
               )}
             </article>
