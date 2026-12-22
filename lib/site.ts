@@ -24,7 +24,7 @@ export async function loadSite(locale: Locale): Promise<Site> {
   if (!isLocale(locale)) notFound();
   let rows: any[] | null = null;
   try {
-    const db = database();
+    const db = await database();
     rows = await db`select id,kind,data from records where kind in ('settings','projects','options','reviews') order by id`;
   } catch {
     // База не подключена: показываем начальное наполнение, а не пустую страницу.

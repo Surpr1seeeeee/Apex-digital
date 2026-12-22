@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { database } from "./server";
 import { channels, CLIENT, companyStages, importFields, instagramOf, phoneOf, REFUSED, siteOf, telegramOf } from "./companies";
 
-type Db = ReturnType<typeof database>;
+type Db = Awaited<ReturnType<typeof database>>;
 /** Понятная человеку причина отказа. */
 export class Refusal extends Error {}
 const line = (label: string) => z.string().trim().max(150, `${label}: не длиннее 150 символов`).default("");

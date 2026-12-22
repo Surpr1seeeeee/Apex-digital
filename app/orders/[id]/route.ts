@@ -3,7 +3,7 @@ export async function GET(
   _: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const db = database();
+  const db = await database();
   const me = await current(db);
   const id = Number((await params).id);
   if (!me || !Number.isSafeInteger(id))

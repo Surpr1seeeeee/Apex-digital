@@ -6,7 +6,7 @@ import { loadSite } from "@/lib/site";
 import Workspace from "./Workspace";
 export const metadata = { title: "Кабінет — Apex Digital", robots: { index: false, follow: false } };
 export default async function Page() {
-  const me = await current(database());
+  const me = await current(await database());
   if (me?.role === "editor") redirect("/admin");
   const saved = (await cookies()).get("apex_locale")?.value;
   const locale = isLocale(saved) ? saved : "uk";

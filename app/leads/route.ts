@@ -1,7 +1,7 @@
 import { current, database } from "../../lib/server";
 /** Новые заявки с сайта для приложения команды. */
 export async function GET() {
-  const db = database();
+  const db = await database();
   const me = await current(db);
   if (me?.role !== "owner") return Response.json({ error: "Нет доступа" }, { status: me ? 403 : 401 });
   const rows =

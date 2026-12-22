@@ -1,6 +1,6 @@
 import { current, database } from "../../lib/server";
 export async function GET(req: Request) {
-  const db = database();
+  const db = await database();
   const me = await current(db);
   if (!me || me.role === "editor") return new Response(null, { status: 401 });
   const oid = Number(new URL(req.url).searchParams.get("id")) || 0;

@@ -1,7 +1,7 @@
 import { current, database } from "../../lib/server";
 /** Компании, которым пишет команда. Видят только владельцы. */
 export async function GET() {
-  const db = database();
+  const db = await database();
   const me = await current(db);
   if (me?.role !== "owner") return Response.json({ error: "Нет доступа" }, { status: me ? 403 : 401 });
   const companies = await db`select c.id,c.name,c.niche,c.city,c.telegram,c.instagram,c.phone,c.email,c.site,c.note,c.stage,c.owner,u.login,c.oid,c.created,

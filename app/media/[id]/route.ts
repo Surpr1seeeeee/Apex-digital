@@ -4,7 +4,7 @@ export async function GET(
   _: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const db = database();
+  const db = await database();
   const { id } = await params;
   const row =
     z.uuid().safeParse(id).success &&

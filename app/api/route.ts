@@ -55,7 +55,7 @@ const lead = z.object({
 const stages = dictionaries.ru.app.stages;
 const leadStages = 4;
 
-async function allowed(db: ReturnType<typeof database>, key: string, max: number) {
+async function allowed(db: Awaited<ReturnType<typeof database>>, key: string, max: number) {
   const [r] =
     await db`insert into limits values(${key},1,now()+interval '10 minutes') on conflict(key) do update set n=case when limits.until_at<now() then 1 else limits.n+1 end,until_at=case when limits.until_at<now() then excluded.until_at else limits.until_at end returning n`;
   return r.n <= max;
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     const origin = worker ? await siteUrl() : process.env.SITE_URL || new URL(req.url).origin;
     if (req.headers.get("origin") !== origin || req.headers.get("x-apex") !== "1") return fail(e.access, 403);
     if (Number(req.headers.get("content-length") || Infinity) > 5_500_000) return fail(e.file);
-    const db = database();
+    const db = await database();
     const f = await req.formData(),
       v: any = Object.fromEntries(f),
       op = String(v.op), kind = String(v.kind), id = Number(v.id) || 0;
