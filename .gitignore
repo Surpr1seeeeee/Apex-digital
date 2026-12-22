@@ -5,3 +5,9 @@ node_modules/
 .dev.vars
 wrangler.toml
 *.log
+.open-next/
+.wrangler/
+.env*
+github-export/
+kopiya-bazy-*
+*.tsbuildinfo

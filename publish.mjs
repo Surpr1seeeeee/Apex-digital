@@ -16,6 +16,7 @@ try {
   )
     throw Error();
   url.searchParams.set("sslmode", "verify-full");
+  url.searchParams.delete("channel_binding"); // Neon добавляет его в адрес, Cloudflare Workers такое не умеет
 } catch {
   console.error(
     "Нужен адрес удалённой PostgreSQL с именем базы, пользователем и паролем.",
@@ -37,8 +38,8 @@ try {
       "Настройка PostgreSQL не удалась. Проверьте адрес, доступ по TLS и право создавать таблицы.",
     );
   const upload = spawnSync(
-    "node_modules/.bin/wrangler",
-    ["deploy", "--secrets-file", file],
+    process.execPath,
+    ["node_modules/wrangler/bin/wrangler.js", "deploy", "--secrets-file", file],
     { stdio: ["inherit", "inherit", "inherit"] },
   );
   if (upload.status !== 0)

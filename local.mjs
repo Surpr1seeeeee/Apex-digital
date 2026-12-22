@@ -42,7 +42,7 @@ async function ready(url) {
       signal: AbortSignal.timeout(6000),
       redirect: "error",
     });
-    return page.ok && (await page.text()).includes('class="sculpture"');
+    return page.ok && (await page.text()).includes('class="sculpture');
   } catch {
     return false;
   }
@@ -59,7 +59,11 @@ process.once("SIGTERM", stop);
 async function main() {
   if (Number(process.versions.node.split(".")[0]) < 22)
     throw Error("Установите Node.js 24.");
-  if (!existsSync(next) || !existsSync("node_modules/postgres/package.json")) {
+  if (
+    !existsSync(next) ||
+    !existsSync("node_modules/postgres/package.json") ||
+    !existsSync("node_modules/@ui-sdk/react/package.json")
+  ) {
     console.log("Первый запуск. Устанавливаю зависимости Apex Digital…");
     run(npm, ["ci", "--no-audit", "--no-fund"]);
   }
@@ -173,16 +177,23 @@ async function main() {
     ...process.env,
     DATABASE_URL: env.DATABASE_URL,
     SITE_URL: url,
+    // Уведомления о заявках: добавьте две строки в .apex.local.
+    TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN || "",
+    TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID || "",
   };
   delete childEnv.APEX_RUNTIME;
   if (env.APEX_PG_DATA) {
     const initialized = join(dir, "initialized");
-    if (newDatabase || !existsSync(initialized)) {
+    if (
+      newDatabase ||
+      !existsSync(initialized) ||
+      readFileSync(initialized, "utf8").trim() !== "v3"
+    ) {
       console.log(
         "Проверяю таблицы. Если появятся три пароля владельцев, сохраните их.",
       );
       run(process.execPath, ["setup.mjs"], { env: childEnv });
-      writeFileSync(initialized, "ok\n");
+      writeFileSync(initialized, "v3\n");
     }
   }
   console.log("Запускаю сайт. Для остановки нажмите Shift + F5 или Ctrl + C.");

@@ -14,6 +14,7 @@ const sources = [
   "Apex Digital.code-workspace",
   "README.md",
   "app",
+  "components",
   "lib",
   "public",
   "env.mjs",
@@ -46,7 +47,7 @@ function collect(path, nested = false) {
   }
   if (
     nested &&
-    !/\.(tsx?|jsx?|mjs|css|svg|png|jpe?g|webp|avif|gif|ico|woff2?)$/i.test(name)
+    !/\.(tsx?|jsx?|mjs|css|svg|png|jpe?g|webp|avif|gif|ico|woff2?|txt)$/i.test(name)
   )
     throw Error(
       "Проверьте новый тип файла и добавьте его в github.mjs: " + path,
@@ -55,20 +56,22 @@ function collect(path, nested = false) {
     throw Error("Проверьте размер файла: " + path);
   files.push(path);
 }
-for (const path of sources) collect(path);
-if (files.length > 100)
-  throw Error("В проекте больше 100 файлов. Подготовьте загрузку через Git.");
+for (const path of sources)
+  if (path !== ".vscode/launch.json" || existsSync(path)) collect(path);
 const folder = resolve(
   "github-export",
   "Apex-" + new Date().toISOString().replace(/[:.]/g, "-"),
 );
 if (existsSync(folder)) throw Error("Папка уже существует");
-for (const path of files) {
-  const target = join(folder, path);
+// GitHub принимает в браузере не больше 100 файлов за раз, поэтому большой проект делим на части.
+const parts = Math.ceil(files.length / 100);
+for (const [i, path] of files.entries()) {
+  const target = join(folder, parts > 1 ? "chast-" + (Math.floor(i / 100) + 1) : "", path);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(path, target);
 }
 console.log("Для загрузки на GitHub подготовлено файлов — " + files.length);
+if (parts > 1) console.log("Частей — " + parts + ". Загрузите содержимое каждой по очереди в корень репозитория.");
 console.log(folder);
 if (process.platform === "darwin" && !process.argv.includes("--no-open"))
   spawnSync("open", [folder]);
