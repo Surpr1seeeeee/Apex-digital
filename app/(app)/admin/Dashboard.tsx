@@ -16,7 +16,7 @@ const types = { site: "Сайт", telegram: "Telegram", discord: "Discord", othe
 const groups = { base: "Основа (что делаем)", extra: "Дополнение (что добавить)" };
 type Field = { name: string; label: string; type?: string; required?: boolean; hint?: string; options?: Record<string, string>; wide?: boolean; max?: number };
 
-export default function Dashboard({ me, records = [], files = [], users = [], stats = [], bot, now }: any) {
+export default function Dashboard({ me, records = [], files = [], users = [], stats = [], bot, now, upgrade }: any) {
   const owner = me?.role === "owner";
   const allowed = Object.keys(tabs).filter((k) => owner || forEditor.includes(k));
   const [tab, set] = useState(allowed[0]), [busy, wait] = useState(false), [lang, setLang] = useState("uk");
@@ -172,7 +172,7 @@ export default function Dashboard({ me, records = [], files = [], users = [], st
             })}
           </div>
         )}
-        {tab === "companies" && <Companies />}
+        {tab === "companies" && (upgrade ? <Waiting sql={upgrade} /> : <Companies />)}
         {tab === "stats" && (
           <div className="two">
             <div className="box">
@@ -261,6 +261,19 @@ export default function Dashboard({ me, records = [], files = [], users = [], st
         )}
         {tab === "password" && <div className="box">{form("password", fields.password, "Сменить пароль и выйти")}</div>}
       </div>
+    </div>
+  );
+}
+
+/** Сайту не дали права создавать таблицы: показываем, что передать владельцу базы. */
+function Waiting({ sql }: { sql: string }) {
+  const [done, set] = useState(false);
+  return (
+    <div className="box">
+      <h2>Раздел ждёт новых таблиц</h2>
+      <p>У сайта нет права создавать таблицы в базе. Скопируйте команды и передайте их тому, кто размещал сайт: он выполнит их один раз от имени владельца базы. Раздел откроется сам в течение минуты.</p>
+      <button className="btn blue" onClick={() => navigator.clipboard.writeText(sql).then(() => set(true), () => {})}>{done ? "Скопировано" : "Скопировать команды"}</button>
+      <pre style={{ overflow: "auto", maxHeight: 320, marginTop: 18, fontSize: 13 }}>{sql}</pre>
     </div>
   );
 }

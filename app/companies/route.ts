@@ -1,9 +1,11 @@
-import { current, database } from "../../lib/server";
+import { current, database, fullDatabase } from "../../lib/server";
 /** Компании, которым пишет команда. Видят только владельцы. */
 export async function GET() {
   const db = await database();
   const me = await current(db);
   if (me?.role !== "owner") return Response.json({ error: "Нет доступа" }, { status: me ? 403 : 401 });
+  // Таблиц ещё нет. Приложение на 404 само пишет, что раздел ждёт обновления.
+  if (!fullDatabase()) return Response.json({ error: "Раздел ждёт обновления базы" }, { status: 404 });
   const companies = await db`select c.id,c.name,c.niche,c.city,c.telegram,c.instagram,c.phone,c.email,c.site,c.note,c.stage,c.owner,u.login,c.oid,c.created,
       to_char(c.next_at,'YYYY-MM-DD') as next, coalesce(t.n,0)::int as touches, coalesce(t.log,'[]') as log
     from companies c left join users u on u.id=c.owner

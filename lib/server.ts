@@ -2,34 +2,41 @@ import postgres from "postgres";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { createHash } from "node:crypto";
-import { isReady, migrate } from "./migrate.mjs";
+import { addContent, addTables, hasContent, hasTables, moveContacts } from "./migrate.mjs";
 
 const globalDB = globalThis as typeof globalThis & {
   pool?: ReturnType<typeof postgres>;
-  ready?: boolean;
-  problem?: string;
+  /** Когда проверяли базу и всё ли в ней есть. */
+  state?: { full: boolean; at: number };
 };
 type Db = ReturnType<typeof postgres>;
 
 /** Подключение к базе. После обновления сайта первый запрос сам добавляет в базу недостающее. */
 export async function database(): Promise<Db> {
-  const db = connect();
-  if (globalDB.ready) return db;
+  const db = connect(), state = globalDB.state;
+  if (state && (state.full || Date.now() - state.at < 30_000)) return db;
+  let full = false;
   try {
-    if (!(await isReady(db))) {
-      if (!(await db`select from users limit 1`).length) throw Error("В базе нет пользователей. Сначала выполните setup.mjs.");
-      await migrate(db);
-    }
-    globalDB.ready = true;
-    globalDB.problem = undefined;
+    full = await hasTables(db);
+    if (!full)
+      try {
+        await addTables(db);
+        full = await hasTables(db);
+      } catch (e: any) {
+        // Нет права менять таблицы (42501): сайт работает без «Компаний», пока их не добавит владелец базы.
+        console.error("Database tables:", e.code, e.message);
+      }
+    if (!(await hasContent(db))) await addContent(db);
+    if (full) await moveContacts(db);
   } catch (e: any) {
-    // Страницы, которым хватает прежней базы, продолжают работать. Следующий запрос попробует снова.
-    globalDB.problem = [e.code, e.message].filter(Boolean).join(": ");
-    console.error("Database update failed:", globalDB.problem);
+    full = false;
+    console.error("Database content:", e.code, e.message);
   }
+  globalDB.state = { full, at: Date.now() };
   return db;
 }
-export const databaseProblem = () => globalDB.problem;
+/** Все ли таблицы на месте. Вызывать после database(). */
+export const fullDatabase = () => !!globalDB.state?.full;
 
 function connect(): Db {
   if (process.env.APEX_RUNTIME !== "cloudflare") {

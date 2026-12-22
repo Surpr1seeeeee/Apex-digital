@@ -1,4 +1,4 @@
-import { database, current, digest, siteUrl } from "../../lib/server";
+import { database, fullDatabase, current, digest, siteUrl } from "../../lib/server";
 import { dictionaries } from "../../lib/texts";
 import { editable, isLocale } from "../../lib/i18n";
 import { notify, replyLink, telegram } from "../../lib/notify";
@@ -104,6 +104,13 @@ export async function POST(req: Request) {
     const jar = await cookies();
     if (op === "register") {
       const name = login.parse(v.login), h = await hash(password.parse(v.password));
+      if (!fullDatabase()) {
+        // Поля для контакта ещё нет: держим его в records, позже сервер перенесёт.
+        const contact = short.parse(v.contact);
+        const [u] = await db`insert into users(login,password,role) values(${name},${h},'client') on conflict(login) do nothing returning id`;
+        if (u) await db`insert into records(kind,data) values('contacts',${db.json({ uid: u.id, contact })})`;
+        return u ? ok() : fail(e.taken);
+      }
       const [created] =
         await db`insert into users(login,password,role,contact) values(${name},${h},'client',${short.parse(v.contact)}) on conflict(login) do nothing returning id`;
       return created ? ok() : fail(e.taken);
@@ -163,6 +170,7 @@ export async function POST(req: Request) {
         return o ? ok() : fail(e.save);
       }
       if (op === "setup" && owner) {
+        if (!fullDatabase()) return fail("Условия заказа заработают, когда владелец базы добавит новые таблицы.", 409);
         const d = z.object({ preview: link, price: line, approval: line, tasks: z.string().max(3000) }).parse(v);
         const [o] = await db`select meta from orders where id=${id}`;
         if (!o) return fail(e.missing, 404);
@@ -217,6 +225,7 @@ export async function POST(req: Request) {
     if (me.role === "client") return fail(e.access, 403);
     if (!owner && !["projects", "reviews", "options"].includes(kind)) return fail(e.access, 403);
     if (kind === "companies") {
+      if (!fullDatabase()) return fail("Раздел заработает, когда владелец базы добавит новые таблицы.", 409);
       try {
         return ok(await companies(db, me as any, op, id, v, origin, hash));
       } catch (x) {
