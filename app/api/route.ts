@@ -2,6 +2,7 @@ import { database, fullDatabase, current, digest, siteUrl } from "../../lib/serv
 import { dictionaries } from "../../lib/texts";
 import { editable, isLocale } from "../../lib/i18n";
 import { notify, replyLink, telegram } from "../../lib/notify";
+import { countView, pages, sourceOf } from "../../lib/insights";
 import { companies, Refusal } from "../../lib/companies-api";
 import { cookies } from "next/headers";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -83,7 +84,14 @@ export async function POST(req: Request) {
       return fail(e.many, 429);
 
     if (op === "view") {
-      await db`insert into traffic default values on conflict(day) do update set views=traffic.views+1`;
+      // Своих и поисковых роботов не считаем, иначе цифры врут.
+      if (/bot|crawl|spider|headless|preview/i.test(req.headers.get("user-agent") ?? "")) return ok();
+      const who = (await cookies()).has("sid") ? await current(db) : null;
+      if (who && who.role !== "client") return ok();
+      await countView(db, {
+        page: pages.includes(v.page) ? v.page : "", source: sourceOf(v.source), first: v.first === "1",
+        device: v.device === "phone" ? "phone" : "computer", lang: isLocale(v.locale) ? v.locale : "",
+      });
       return ok();
     }
     if (op === "contact") {
@@ -108,11 +116,12 @@ export async function POST(req: Request) {
         // Поля для контакта ещё нет: держим его в records, позже сервер перенесёт.
         const contact = short.parse(v.contact);
         const [u] = await db`insert into users(login,password,role) values(${name},${h},'client') on conflict(login) do nothing returning id`;
-        if (u) await db`insert into records(kind,data) values('contacts',${db.json({ uid: u.id, contact })})`;
+        if (u) await db`insert into records(kind,data) values('contacts',${db.json({ uid: u.id, contact })}),('signups',${db.json({ uid: u.id })})`;
         return u ? ok() : fail(e.taken);
       }
       const [created] =
         await db`insert into users(login,password,role,contact) values(${name},${h},'client',${short.parse(v.contact)}) on conflict(login) do nothing returning id`;
+      if (created) await db`insert into records(kind,data) values('signups',${db.json({ uid: created.id })})`;
       return created ? ok() : fail(e.taken);
     }
     if (op === "login") {
@@ -168,6 +177,16 @@ export async function POST(req: Request) {
         const [o] =
           await db`with done as (update orders set stage=${stage} where id=${id} and stage<>${stage} returning id) insert into messages(oid,author,content) select id,${me.id},${note} from done returning id`;
         return o ? ok() : fail(e.save);
+      }
+      if (op === "delete" && owner) {
+        // Только завершённые. Сообщения и файлы база удаляет вместе с заказом.
+        try {
+          const gone = await db`delete from orders where id=${id} and stage=4 returning id`;
+          return gone.length ? ok() : fail("Удалить можно только завершённый заказ", 409);
+        } catch (x: any) {
+          if (x.code === "42501") return fail("У сайта нет права удалять заказы. Владельцу базы нужно ещё раз выполнить apex-baza.sql", 409);
+          throw x;
+        }
       }
       if (op === "setup" && owner) {
         if (!fullDatabase()) return fail("Условия заказа заработают, когда владелец базы добавит новые таблицы.", 409);

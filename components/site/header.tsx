@@ -19,6 +19,20 @@ export function Logo({ name = "Apex Digital", href = "/" }: { name?: string; hre
   );
 }
 
+/** Для счётчика: новый ли это посетитель за день, откуда пришёл и с чего смотрит. Человека не опознаёт. */
+function visit() {
+  const today = new Date().toDateString(), out: Record<string, string> = { device: matchMedia("(pointer: coarse)").matches ? "phone" : "computer" };
+  try {
+    if (localStorage.getItem("apex_day") !== today) { localStorage.setItem("apex_day", today); out.first = "1"; }
+    if (!sessionStorage.getItem("apex_in")) {
+      sessionStorage.setItem("apex_in", "1");
+      const from = document.referrer ? new URL(document.referrer).hostname : "";
+      out.source = new URLSearchParams(location.search).get("utm_source") || (from && from !== location.hostname ? from : "direct");
+    }
+  } catch { /* память браузера закрыта: считаем только просмотр */ }
+  return out;
+}
+
 export function Header({ t, locale, name, page }: { t: Dictionary; locale: Locale; name: string; page: string }) {
   const [moved, move] = useState(false);
   const home = path(locale);
@@ -29,7 +43,7 @@ export function Header({ t, locale, name, page }: { t: Dictionary; locale: Local
   const active = page === "portfolio" ? 2 : page === "estimate" ? 3 : -1;
   useEffect(() => {
     saveLocale(locale);
-    const wait = setTimeout(() => void send(new FormData(), "view"), 400);
+    const wait = setTimeout(() => void send(new FormData(), "view", { page, locale, ...visit() }), 400);
     const scroll = () => move(scrollY > 12);
     scroll();
     addEventListener("scroll", scroll, { passive: true });
@@ -37,7 +51,7 @@ export function Header({ t, locale, name, page }: { t: Dictionary; locale: Local
       clearTimeout(wait);
       removeEventListener("scroll", scroll);
     };
-  }, [locale]);
+  }, [locale, page]);
   const go = (href: string) => () => location.assign(href);
   const here = page === "home" ? "" : "/" + page;
   return (

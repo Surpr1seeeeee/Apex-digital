@@ -106,6 +106,7 @@ export async function companies(db: Db, me: { id: number }, op: string, id: numb
         [u] = await q`insert into users(login,password,role,contact) values(${name},${secret},'client',${contact}) on conflict(login) do nothing returning id`;
       }
       if (!u) throw new Refusal("Не удалось подобрать свободный логин");
+      await q`insert into records(kind,data) values('signups',${q.json({ uid: u.id, team: true })})`;
       const [o] = await q`insert into orders(client,title) values(${u.id},${c.name}) returning id`;
       // Заметка о компании внутренняя, клиенту её не показываем.
       await q`insert into messages(oid,author,content) values(${o.id},${me.id},'Вітаємо! Тут зберігаються етапи, файли й переписка щодо вашого проєкту.')`;

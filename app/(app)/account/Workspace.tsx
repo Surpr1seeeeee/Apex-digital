@@ -83,6 +83,10 @@ export default function Workspace({ t, locale, login, owner, help }: { t: Dictio
       choose(r.id);
       change("list");
     }
+    if (op === "delete") {
+      choose(0);
+      change("list");
+    }
     if (op === "message") form?.reset();
     refresh((v) => v + 1);
   }
@@ -178,6 +182,7 @@ export default function Workspace({ t, locale, login, owner, help }: { t: Dictio
                     <div className="row">
                       {meta.preview && <a className="btn blue" href={meta.preview} target="_blank" rel="noopener">{a.openPreview}</a>}
                       {owner && <button className="btn edge" disabled={busy} onClick={() => act("stage", { stage: active.stage === 4 ? 2 : 4 })}>{active.stage === 4 ? a.restore : a.finish}</button>}
+                      {owner && active.stage === 4 && <button className="btn edge" disabled={busy} onClick={() => confirm(a.removeAsk) && act("delete")}>{a.remove}</button>}
                     </div>
                   </div>
                   <ol className="stages" aria-label={`${a.stage} ${active.stage + 1} ${a.of} 5: ${a.stages[active.stage]}`}>

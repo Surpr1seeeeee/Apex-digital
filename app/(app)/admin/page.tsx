@@ -12,7 +12,7 @@ export default async function Admin() {
   const owner = me.role === "owner";
   const full = fullDatabase();
   const records =
-    await db`select id,kind,data,created from records where kind in ('options','projects','reviews') or ${owner} order by id desc`;
+    await db`select id,kind,data,created from records where kind in ('options','projects','reviews') or (${owner} and kind not in ('stats','signups','contacts')) order by id desc`;
   const files = await db`select id,name,mime from files order by name`;
   const users = owner
     ? await db`select id,login,role,${full ? db`contact` : db`(select data->>'contact' from records where kind='contacts' and (data->>'uid')::int=users.id limit 1) as contact`},(select count(*)::int from sessions where uid=id and expires>now()) as active from users order by role desc,id`
