@@ -1460,7 +1460,18 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     // (When it is the page that scrolls, the glass and what is behind it go by together.)
+    // Apex: пока меню закрыто, кнопка не перерисовывается на каждом кадре прокрутки, а один раз после неё.
+    let afterScroll: ReturnType<typeof setTimeout> | undefined
     const onScroll = (ev: Event) => {
+      clearTimeout(afterScroll)
+      if (ev.isTrusted && !panelView) {
+        afterScroll = setTimeout(() => {
+          for (const p of pages) p.stale = true
+          if (triggerView) triggerView.repaint = true
+          e.wake()
+        }, 160)
+        return
+      }
       if (!(ev.target instanceof Element)) for (const p of [...pages, panelPage]) if (p) p.scrolled = true
       if (triggerView) triggerView.repaint = true
       if (panelView) panelView.repaint = true
@@ -1489,6 +1500,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       io.disconnect()
       ro.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
+      clearTimeout(afterScroll)
       for (const p of pages) clearTimeout(p.timer)
       delete el.dataset.glassReady
       delete el.dataset.glassTone

@@ -7,6 +7,14 @@ export default function Hero({ t, locale }: { t: Dictionary; locale: Locale }) {
   const box = useRef<HTMLElement>(null);
   const [live, setLive] = useState(false);
   const [answer, reply] = useState<"" | "yes" | "no">("");
+  // Закреплённый первый экран отпускаем, когда лист закрыл его целиком: иначе стекло рисуется невидимым всю страницу.
+  useEffect(() => {
+    const el = box.current!, check = () => { el.dataset.past = String(scrollY >= el.offsetHeight); };
+    check();
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    return () => { removeEventListener("scroll", check); removeEventListener("resize", check); };
+  }, []);
   // «A» слегка идёт за указателем. Стекло карточки перерисовывается, только пока это видно.
   useEffect(() => {
     const el = box.current!;

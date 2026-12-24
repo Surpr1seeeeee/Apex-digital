@@ -152,8 +152,18 @@ em { font-style: normal; font-weight: 600; font-size: 13px; color: var(--soft); 
 .faq { position: relative; overflow: clip; background: var(--sky); padding-block: clamp(72px, 9vw, 136px); }
 .faq img { position: absolute; width: min(1000px, 78vw); right: -6vw; top: -8vw; }
 .faq .wrap { position: relative; display: grid; grid-template-columns: 5fr 7fr; gap: 40px 64px; }
-.tilesfaq { max-width: none; font-size: 17px; }
-.tilesfaq h3 { font-weight: 680; letter-spacing: -.01em; line-height: 1.4; }
+/* Картинка уже размыта, поэтому прокрутка ничего не пересчитывает. */
+.answers { align-self: start; border-radius: 18px; overflow: clip; background: #ecf1ff url("/a-soft.webp") no-repeat 200vw 0; box-shadow: 0 0 0 1px #10162e14, 0 12px 32px -20px #10162e40; interpolate-size: allow-keywords; }
+.answers details + details { border-top: 1px solid #10162e17; }
+.answers summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 12px 24px; list-style: none; }
+.answers summary::-webkit-details-marker { display: none; }
+.answers summary:focus-visible { outline-offset: -4px; border-radius: 14px; }
+.answers summary svg { flex: none; color: var(--soft); transition: rotate .25s var(--out); }
+.answers [open] > summary svg { rotate: 180deg; }
+.answers h3 { font-size: 17px; font-weight: 680; letter-spacing: -.01em; line-height: 1.4; }
+.answers p { padding: 0 60px 20px 24px; max-width: 60ch; }
+.answers details::details-content { block-size: 0; overflow: clip; transition: block-size .3s var(--out), content-visibility .3s allow-discrete; }
+.answers details[open]::details-content { block-size: auto; }
 
 .ask { display: grid; grid-template-columns: 5fr 7fr; gap: 40px 64px; }
 .ask > div > p:not(.direct) { margin-top: 20px; font-size: 19px; color: var(--soft); max-width: 22em; }
@@ -287,10 +297,8 @@ legend { font-size: 26px; font-weight: 760; letter-spacing: -.035em; margin-bott
     .process li:nth-child(3)::before { animation-range: entry 100% cover 47%; }
     .process li:nth-child(4)::before { animation-range: cover 34% cover 52%; }
     @keyframes draw { from { transform: scaleX(0); } }
-    .faq img { animation: drift linear both; animation-timeline: view(); }
-    @keyframes drift { from { translate: 0 9vw; } to { translate: 0 -5vw; } }
     @media (min-width: 900px) and (min-height: 700px) {
-      .hero { position: sticky; top: 0; }
+      .hero:not([data-past="true"]) { position: sticky; top: 0; }
       .figure { animation: near linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
       @keyframes near { to { scale: 1.22; } }
       .hero .wrap { animation: leave linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
